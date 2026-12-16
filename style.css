@@ -1,0 +1,76 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg-page: #1e1e1e;
+    --bg-window: #2e2e2e;
+    --bg-history: #3d3d3d;
+    --bg-entry: #363636;
+    --btn-num: #5b5b5b;
+    --btn-op: #464646;
+    --btn-accent: #e8643a;
+    --border: #1f1f1f;
+    --text: #ffffff;
+    --text-dim: #8a8a8a;
+}
+
+body {
+    min-height: 100vh; /* fallback for old browsers */
+    min-height: 100dvh; /* follows the mobile address bar */
+    display: grid;
+    place-items: center;
+    background: var(--bg-page);
+    color: var(--text);
+    font-family: Cantarell, "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.calculator {
+    width: 22rem;
+    height: 32.75rem;
+    display: grid;
+    grid-template-rows: 3.25rem 1fr 4.125rem auto;
+    grid-template-areas:
+        "titlebar"
+        "history"
+        "entry"
+        "keypad";
+    background: var(--bg-window);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow:
+        0 0 0 1px #000,
+        0 0.75rem 2rem rgb(0 0 0 / 0.6);
+}
+
+.titlebar {
+    grid-area: titlebar;
+}
+
+.history {
+    grid-area: history;
+    background: var(--bg-history);
+    border-bottom: 1px solid var(--border);
+}
+
+.entry {
+    grid-area: entry;
+    background: var(--bg-entry);
+    border-bottom: 1px solid var(--border);
+}
+
+.keypad {
+    grid-area: keypad;
+}
