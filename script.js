@@ -1,12 +1,69 @@
 const entryDisplay = document.getElementById("entry");
 const historyDisplay = document.getElementById("history");
 const keypad = document.querySelector(".keypad");
+const historyStack = [];
 
 let currentExpression = "";
+
+function createEl(tag, attrs = {}, text = "") {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    el.setAttribute(key, value);
+  }
+  if (text) {
+    el.textContent = text;
+  }
+  return el;
+}
 
 function updateDisplay(newExpression) {
   currentExpression = newExpression;
   entryDisplay.textContent = currentExpression;
+}
+function updateHistory(expr) {
+  console.log("history", expr);
+  historyDisplay.replaceChildren();
+  historyStack.push(expr);
+  historyStack.forEach((h) => {
+    const historyItem = createEl("div", { class: "history-item" }, h);
+    historyDisplay.append(historyItem);
+  });
+  historyDisplay.scrollTo({
+    top: document.documentElement.scrollHeight,
+    behavior: "instant",
+  });
+}
+function evaluate(expr) {
+  console.log(`Evaluating [${expr}]`);
+
+  let parsed = expr
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/−/g, "-")
+    .replace(/mod/g, "%")
+    .replace(/²/g, "**2")
+    .replace(/%/g, "/100")
+    // Handle implicit multiplication (e.g., 2π or 2(3))
+    .replace(/(\d|\))π/g, "$1*Math.PI")
+    .replace(/π/g, "Math.PI")
+    .replace(/(\d)\(/g, "$1*(")
+    // Handle square roots: √(9) or √9
+    .replace(/√\(([^)]+)\)/g, "Math.sqrt($1)")
+    .replace(/√(\d+(\.\d+)?)/g, "Math.sqrt($1)");
+
+  console.log("parsed", parsed);
+
+  if (!/^[0-9+\-*/().\s]+$/.test(parsed)) {
+    throw new Error("Invalid characters in expression");
+  }
+
+  const result = new Function(`return (${parsed})`)();
+  if (!Number.isFinite(result)) {
+    throw new Error("Math Error");
+  }
+
+  // Round floating-point inaccuracies (e.g., 0.1 + 0.2)
+  return Number(result.toPrecision(12)).toString();
 }
 
 keypad.addEventListener("click", (e) => {
@@ -17,6 +74,20 @@ keypad.addEventListener("click", (e) => {
 
   if (id === "clear") {
     updateDisplay("");
+    return;
+  }
+
+  if (id === "equal") {
+    if (!currentExpression) return;
+    try {
+      const result = evaluate(currentExpression);
+      const expressionAndResult = `${currentExpression} = ${result}`;
+      updateHistory(expressionAndResult);
+      updateDisplay(result);
+    } catch (e) {
+      console.log(e);
+      entryDisplay.textContent = "Malformed expression";
+    }
     return;
   }
 

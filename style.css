@@ -18,6 +18,27 @@
     --text: #ffffff;
     --text-dim: #8a8a8a;
 }
+/* Total scrollbar width/height */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+/* Background track */
+::-webkit-scrollbar-track {
+    background: var(--bg-window);
+}
+
+/* Draggable handle (thumb) */
+::-webkit-scrollbar-thumb {
+    background: #6b7280;
+    border-radius: 9999px;
+}
+
+/* Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+    background: #374151;
+}
 
 body {
     min-height: 100vh; /* fallback for old browsers */
@@ -106,9 +127,15 @@ button {
     border-bottom: 1px solid var(--border);
     display: grid;
     place-items: end;
-    padding: 0.75rem 1rem;
     color: var(--text-dim);
     font-size: 3rem;
+    overflow-y: scroll;
+}
+
+.history-item {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
 }
 
 .entry {
