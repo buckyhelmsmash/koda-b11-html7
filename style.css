@@ -131,7 +131,7 @@ button {
     display: grid;
     place-items: end;
     color: var(--text-dim);
-    font-size: 3rem;
+    font-size: 2rem;
     overflow-y: scroll;
 }
 

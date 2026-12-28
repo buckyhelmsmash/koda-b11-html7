@@ -47,7 +47,7 @@ function updateHistory(expr) {
     historyDisplay.append(historyItem);
   });
   historyDisplay.scrollTo({
-    top: document.documentElement.scrollHeight,
+    top: historyDisplay.scrollHeight,
     behavior: "instant",
   });
 }
@@ -71,7 +71,8 @@ function evaluate(expr) {
 
   console.log("parsed", parsed);
 
-  if (!/^[0-9+\-*/().\s]+$/.test(parsed)) {
+  // Whitelist: digits and operators, plus only the Math tokens generated above
+  if (!/^(?:[0-9+\-*/%().\s]|Math\.PI|Math\.sqrt)+$/.test(parsed)) {
     throw new Error("Invalid characters in expression");
   }
 
@@ -123,7 +124,7 @@ keypad.addEventListener("click", (e) => {
     nine: "9",
     decimal: ".",
     plus: "+",
-    substract: "−",
+    subtract: "−",
     times: "×",
     divide: "÷",
     mod: "mod",

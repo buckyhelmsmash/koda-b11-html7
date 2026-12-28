@@ -3,8 +3,6 @@
 ![preview](preview.gif)
 A lightweight, pixel-faithful reproduction of the Linux GNOME Calculator. Built using **CSS Grid** for a rigid two-dimensional layout, styled with **relative units** (`rem`, `em`, `dvh`), and brought to life through **vanilla JavaScript DOM manipulation**—featuring event delegation, reactive mutation observers, dynamic DOM rendering, and an undo/history stack.
 
-</div>
-
 ---
 
 ## Overview
@@ -80,7 +78,7 @@ const tokenMap = {
   nine: "9",
   decimal: ".",
   plus: "+",
-  substract: "−",
+  subtract: "−",
   times: "×",
   divide: "÷",
   mod: "mod",
@@ -187,7 +185,7 @@ function evaluate(expr) {
     .replace(/√(\d+(\.\d+)?)/g, "Math.sqrt($1)");
 
   // Strict whitelist check prevents arbitrary script execution
-  if (!/^[0-9+\-*/().\s]+$/.test(parsed)) {
+  if (!/^(?:[0-9+\-*/%().\s]|Math\.PI|Math\.sqrt)+$/.test(parsed)) {
     throw new Error("Invalid characters in expression");
   }
 
@@ -236,7 +234,7 @@ function updateHistory(expr) {
 
   // Automatically scroll down to the newest result
   historyDisplay.scrollTo({
-    top: document.documentElement.scrollHeight,
+    top: historyDisplay.scrollHeight,
     behavior: "instant",
   });
 }
