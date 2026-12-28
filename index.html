@@ -9,7 +9,7 @@
     <body>
         <div class="calculator">
             <header class="titlebar">
-                <button class="undo">↶ Undo</button>
+                <button id="undo" class="undo">↶ Undo</button>
                 <button class="mode">Basic ⌄</button>
                 <div class="window-controls">
                     <button class="control menu">☰</button>
@@ -18,41 +18,42 @@
                     <button class="control">×</button>
                 </div>
             </header>
-            <section class="history">12</section>
-            <section class="entry">10 + 2</section>
+            <section id="history" class="history"></section>
+            <section id="entry" class="entry"></section>
 
             <main class="keypad">
-                <button class="key">C</button>
-                <button class="key">(</button>
-                <button class="key">)</button>
-                <button class="key">mod</button>
-                <button class="key">π</button>
+                <button id="clear" class="key">C</button>
+                <button id="left-parent" class="key">(</button>
+                <button id="right-parent" class="key">)</button>
+                <button id=mod" class="key">mod</button>
+                <button id="pi" class="key">π</button>
 
-                <button class="key num">7</button>
-                <button class="key num">8</button>
-                <button class="key num">9</button>
-                <button class="key">÷</button>
-                <button class="key">√</button>
+                <button id="seven" class="key num">7</button>
+                <button id="eight" class="key num">8</button>
+                <button id="nine" class="key num">9</button>
+                <button id="divide" class="key">÷</button>
+                <button id="root" class="key">√</button>
 
-                <button class="key num">4</button>
-                <button class="key num">5</button>
-                <button class="key num">6</button>
-                <button class="key">×</button>
-                <button class="key">
+                <button id="four" class="key num">4</button>
+                <button id="five" class="key num">5</button>
+                <button id="six" class="key num">6</button>
+                <button id="times" class="key">×</button>
+                <button id="square" class="key">
                     <span><i>x</i><sup>2</sup></span>
                 </button>
 
-                <button class="key num">1</button>
-                <button class="key num">2</button>
-                <button class="key num">3</button>
-                <button class="key">−</button>
-                <button class="key equals">=</button>
+                <button id="one" class="key num">1</button>
+                <button id="two" class="key num">2</button>
+                <button id="three" class="key num">3</button>
+                <button id="substract" class="key">−</button>
+                <button id="equal" class="key equals">=</button>
 
-                <button class="key num">0</button>
-                <button class="key">.</button>
-                <button class="key">%</button>
-                <button class="key">+</button>
+                <button id="zero" class="key num">0</button>
+                <button id="decimal" class="key">.</button>
+                <button id="percent" class="key">%</button>
+                <button id="plus" class="key">+</button>
             </main>
         </div>
+        <script type="text/javascript" src="script.js"></script>
     </body>
 </html>
