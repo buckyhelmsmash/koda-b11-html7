@@ -94,6 +94,9 @@ button {
 .undo {
     color: var(--text-dim);
 }
+.undo.active {
+    color: var(--text);
+}
 
 .mode {
     justify-self: center;

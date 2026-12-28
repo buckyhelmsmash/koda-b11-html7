@@ -2,8 +2,23 @@ const entryDisplay = document.getElementById("entry");
 const historyDisplay = document.getElementById("history");
 const keypad = document.querySelector(".keypad");
 const historyStack = [];
+const undoStack = [];
+const undoBtn = document.getElementById("undo");
 
 let currentExpression = "";
+const entryWatcher = new MutationObserver(() => {
+  if (undoStack.length > 0) {
+    undoBtn.classList.toggle("active", true);
+  } else {
+    undoBtn.classList.toggle("active", false);
+  }
+});
+
+entryWatcher.observe(entryDisplay, {
+  childList: true,
+  characterData: true,
+  subtree: true,
+});
 
 function createEl(tag, attrs = {}, text = "") {
   const el = document.createElement(tag);
@@ -16,7 +31,10 @@ function createEl(tag, attrs = {}, text = "") {
   return el;
 }
 
-function updateDisplay(newExpression) {
+function updateDisplay(newExpression, saveToUndo = true) {
+  if (saveToUndo && newExpression !== currentExpression) {
+    undoStack.push(currentExpression);
+  }
   currentExpression = newExpression;
   entryDisplay.textContent = currentExpression;
 }
@@ -118,5 +136,12 @@ keypad.addEventListener("click", (e) => {
 
   if (tokenMap[id] !== undefined) {
     updateDisplay(currentExpression + tokenMap[id]);
+  }
+});
+
+undoBtn.addEventListener("click", (e) => {
+  if (undoStack.length > 0) {
+    const prevExpr = undoStack.pop();
+    updateDisplay(prevExpr, false);
   }
 });
