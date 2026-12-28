@@ -58,9 +58,9 @@ function evaluate(expr) {
     .replace(/×/g, "*")
     .replace(/÷/g, "/")
     .replace(/−/g, "-")
+    .replace(/%/g, "/100")
     .replace(/mod/g, "%")
     .replace(/²/g, "**2")
-    .replace(/%/g, "/100")
     // Handle implicit multiplication (e.g., 2π or 2(3))
     .replace(/(\d|\))π/g, "$1*Math.PI")
     .replace(/π/g, "Math.PI")
@@ -89,6 +89,7 @@ keypad.addEventListener("click", (e) => {
   if (!button) return;
 
   const id = button.id;
+  console.log("id", id);
 
   if (id === "clear") {
     updateDisplay("");
@@ -125,7 +126,7 @@ keypad.addEventListener("click", (e) => {
     substract: "−",
     times: "×",
     divide: "÷",
-    mod: " mod ",
+    mod: "mod",
     percent: "%",
     "left-parent": "(",
     "right-parent": ")",
