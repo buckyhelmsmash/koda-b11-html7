@@ -60,6 +60,7 @@ $(document).on("keydown", function (e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
     undo();
+    flashButtn("undo");
     return;
   }
 
@@ -77,5 +78,6 @@ $(document).on("keydown", function (e) {
   if (buttonId) {
     e.preventDefault();
     onKeypadPress(buttonId);
+    flashButtn(buttonId);
   }
 });

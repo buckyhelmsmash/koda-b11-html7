@@ -161,6 +161,14 @@ button {
     padding: 0.625rem;
 }
 
+.keypad button:active,
+.keypad button.pressed,
+#undo:active,
+#undo.pressed {
+    transform: scale(0.95);
+    filter: brightness(0.85);
+}
+
 .key {
     border-radius: 0.375rem;
     background: var(--btn-op);

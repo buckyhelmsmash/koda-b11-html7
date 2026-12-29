@@ -107,3 +107,17 @@ function onKeypadPress(btnId) {
     updateDisplay(currentExpression + tokenMap[btnId]);
   }
 }
+
+function flashButtn(btnId) {
+  const btn = $(`#${btnId}`);
+  if (!btn.length) return;
+
+  clearTimeout(btn.data("flash"));
+  btn.addClass("pressed");
+
+  const timeout = setTimeout(() => {
+    btn.removeClass("pressed");
+  }, 120);
+
+  btn.data("flash", timeout);
+}
