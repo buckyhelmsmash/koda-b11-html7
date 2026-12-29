@@ -57,19 +57,25 @@ undoBtn.on("click", function () {
 });
 
 $(document).on("keydown", function (e) {
-  if (keyToIdMap[e.key]) {
-    console.log(keyToIdMap[e.key]);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
-    onKeypadPress(keyToIdMap[e.key]);
+    undo();
+    return;
   }
 
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-    console.log("CTRL+Z");
-    undo();
-  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
 
   if (e.key === "Backspace") {
-    console.log("backspace");
-    updateDisplay(currentExpression.slice(0, -1));
+    e.preventDefault();
+    if (currentExpression.length > 0) {
+      updateDisplay(currentExpression.slice(0, -1));
+    }
+    return;
+  }
+
+  const buttonId = keyToIdMap[e.key];
+  if (buttonId) {
+    e.preventDefault();
+    onKeypadPress(buttonId);
   }
 });
