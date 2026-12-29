@@ -1,16 +1,3 @@
-function updateHistory(expr) {
-  console.log("history", expr);
-  historyDisplay.replaceChildren();
-  historyStack.push(expr);
-  historyStack.forEach((h) => {
-    const historyItem = createEl("div", { class: "history-item" }, h);
-    historyDisplay.append(historyItem);
-  });
-  historyDisplay.scrollTo({
-    top: historyDisplay.scrollHeight,
-    behavior: "instant",
-  });
-}
 function evaluate(expr) {
   console.log(`Evaluating [${expr}]`);
 

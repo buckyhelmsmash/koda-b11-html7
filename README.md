@@ -1,81 +1,106 @@
 # GNOME Grid Calculator
 
 ![preview](preview.gif)
-A lightweight, pixel-faithful reproduction of the Linux GNOME Calculator. Built using **CSS Grid** for a rigid two-dimensional layout, styled with **relative units** (`rem`, `em`, `dvh`), and brought to life through **vanilla JavaScript DOM manipulation**—featuring event delegation, reactive mutation observers, dynamic DOM rendering, and an undo/history stack.
+A pixel-faithful reproduction of the Linux GNOME Calculator. The layout is **CSS Grid** with relative units (`rem`, `em`, `dvh`); the interaction layer now runs on **jQuery 4**, replacing the original vanilla DOM code. Same features as before: delegated keypad events, a reactive undo button, a scrollable history log, multi-level undo, and a whitelisted expression evaluator.
+
+---
+
+## Files
+
+| File               | Role                                                                    |
+| :----------------- | :---------------------------------------------------------------------- |
+| `index.html`       | Markup, jQuery CDN tag, script loading order                            |
+| `style.css`        | Grid layout and dark theme (unchanged by the migration)                 |
+| `script-jquery.js` | Active application code, written against the jQuery API                 |
+| `script-util.js`   | Shared `evaluate()` used by the app;                                    |
+| `script.js`        | Legacy vanilla implementation, kept for comparison and no longer loaded |
+
+Loading order in `index.html` matters: jQuery first (plain tag in `<head>`), then the two local scripts with `defer` at the end of `<body>`. Deferred scripts run in document order, so `evaluate()` from `script-util.js` exists before `script-jquery.js` wires up the UI.
+
+```html
+<script
+  src="https://code.jquery.com/jquery-4.1.0.min.js"
+  integrity="sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk="
+  crossorigin="anonymous"
+></script>
+...
+<script type="text/javascript" src="script-util.js" defer></script>
+<script type="text/javascript" src="script-jquery.js" defer></script>
+```
+
+The `integrity` hash pins the exact CDN file: if the served bytes ever differ, the browser refuses to execute them.
 
 ---
 
 ## Overview
 
-What began as a static slicing exercise using CSS Grid evolved into a responsive, fully interactive calculator. Rather than relying on heavyweight UI frameworks or string-interpolated `innerHTML` hacks, this project demonstrates clean, browser-native DOM programming patterns:
+The migration kept the architecture and swapped the DOM calls. State still lives in plain variables (`currentExpression`, `historyStack`, `undoStack`), and the evaluator is untouched. What changed is how the code selects elements, listens for clicks, and writes to the page:
 
-- **Single-listener event delegation** for efficient event handling across dozens of buttons.
-- **Reactive state synchronization** using `MutationObserver` to watch the DOM and dynamically toggle UI controls.
-- **Declarative token mapping** decoupling button IDs from math operators.
-- **Safe expression parsing & evaluation** handling mathematical notation (`×`, `÷`, `−`, `mod`, `π`, `√`, `x²`).
-- **History log & multi-level undo stack** implemented with pure DOM element construction.
+- **jQuery selections** cached once at startup instead of `getElementById` / `querySelector`.
+- **Delegated `.on("click", "button", ...)`** on the keypad, replacing the manual `e.target.closest("button")` guard.
+- **`.text()`, `.empty()`, `.append()`** for display updates and history rendering; the `createEl` helper is gone.
+- **`.scrollTop()` / `.prop("scrollHeight")`** for auto-scroll, replacing `scrollTo({ top, behavior })`.
+- **`.toggleClass("active", on)`** driven by the same `MutationObserver` as before.
 
 ---
 
-### Step 1: Capturing the DOM Elements and Initializing State
+### Step 1: Selections and State
 
-The story begins by identifying the key interaction nodes on the page and setting up our memory state. Rather than querying the DOM repeatedly during every user stroke, we capture references to the critical display regions and initialize our tracking arrays.
+`$()` returns a jQuery set, not a raw element. The sets are cached once so no selector runs during input:
 
 ```javascript
-// Capturing persistent DOM references
-const entryDisplay = document.getElementById("entry");
-const historyDisplay = document.getElementById("history");
-const keypad = document.querySelector(".keypad");
-const undoBtn = document.getElementById("undo");
+const entryDisplay = $("#entry");
+const historyDisplay = $("#history");
+const keypad = $(".keypad");
+const undoBtn = $("#undo");
 
-// State held in memory
 let currentExpression = "";
 const historyStack = [];
 const undoStack = [];
 ```
 
 > [!NOTE]
-> Separating the entry display (`#entry`) from history (`#history`) lets each section maintain its own scrolling, font sizing, and visual role in the grid.
+> A jQuery set wraps the matched elements. When a browser API needs the real node, unwrap it with `[0]` — the `MutationObserver` below does exactly that.
 
 ---
 
-### Step 2: Event Delegation on the Keypad
+### Step 2: Delegated Keypad Events
 
-The calculator keypad contains 24 distinct buttons. Adding an event listener to every single button would create unnecessary memory overhead and make dynamic changes fragile. Instead, we attach **one click listener** to the parent `.keypad` container and intercept clicks bubbling up.
-
-A critical detail: the square button contains nested elements (`<span><i>x</i><sup>2</sup></span>`). If the user clicks directly on the `<sup>2</sup>`, `e.target` is the `<sup>`, not the `<button>`. Using `e.target.closest("button")` traverses up to ensure we always capture the button element regardless of where the pointer hits:
+The vanilla version attached one listener and called `e.target.closest("button")` to survive clicks landing on the nested `<sup>2</sup>` inside the square key. jQuery's delegated form handles this itself: the selector argument filters the event path, and `this` inside the handler is the matched button.
 
 ```javascript
-keypad.addEventListener("click", (e) => {
-  // Gracefully ignore clicks on grid gaps or between buttons
-  const button = e.target.closest("button");
-  if (!button) return;
+keypad.on("click", "button", function () {
+  const id = this.id;
 
-  const id = button.id;
-  // Handle action branches (clear, equal, or token input)...
+  if (id === "clear") {
+    updateDisplay("");
+    return;
+  }
+
+  if (id === "equal") {
+    // evaluate, log to history, show result...
+    return;
+  }
+
+  if (tokenMap[id] !== undefined) {
+    updateDisplay(currentExpression + tokenMap[id]);
+  }
 });
 ```
+
+One listener still covers all 24 keys, and the handler uses a regular `function` (not an arrow) so jQuery can bind `this` to the button.
 
 ---
 
 ### Step 3: Declarative Token Mapping
 
-Rather than scraping button text content—which contains fragile glyphs, italic wrappers, or superscript HTML—each button carries a semantic `id` in HTML (`plus`, `root`, `pi`, `square`).
-
-We define a clean lookup dictionary (`tokenMap`) that translates button IDs into clean math characters:
+Unchanged by the migration. Each button carries a semantic `id`, and `tokenMap` translates it into the character appended to the expression:
 
 ```javascript
 const tokenMap = {
   zero: "0",
   one: "1",
-  two: "2",
-  three: "3",
-  four: "4",
-  five: "5",
-  six: "6",
-  seven: "7",
-  eight: "8",
-  nine: "9",
+  // ...digits...
   decimal: ".",
   plus: "+",
   subtract: "−",
@@ -83,68 +108,34 @@ const tokenMap = {
   divide: "÷",
   mod: "mod",
   percent: "%",
+  "left-parent": "(",
+  "right-parent": ")",
   pi: "π",
   root: "√(",
   square: "²",
-  "left-parent": "(",
-  "right-parent": ")",
 };
-
-if (tokenMap[id] !== undefined) {
-  updateDisplay(currentExpression + tokenMap[id]);
-}
 ```
 
 ---
 
-### Step 4: The Display Pipeline and Undo History Tracking
+### Step 4: Display Pipeline and Undo Snapshots
 
-Every character typed or erased flows through a unified `updateDisplay()` function. This serves as the single source of truth for the active expression.
-
-Before mutating `currentExpression`, we push the old expression onto `undoStack`. This snapshotting enables effortless time-travel:
+`updateDisplay()` remains the single writer of the expression. The only migration change is the last line: `.text()` replaces `textContent`. Passing a value sets the text; the setter escapes content, so no HTML can leak in through the display.
 
 ```javascript
 function updateDisplay(newExpression, saveToUndo = true) {
-  // Only record an undo snapshot if the expression actually changed
   if (saveToUndo && newExpression !== currentExpression) {
     undoStack.push(currentExpression);
   }
   currentExpression = newExpression;
-  entryDisplay.textContent = currentExpression;
+  entryDisplay.text(currentExpression);
 }
 ```
 
-By passing `saveToUndo = false`, programmatic updates (like triggering an Undo) can alter the screen without poisoning the undo history.
-
----
-
-### Step 5: Reactive UI with `MutationObserver`
-
-How does the Undo button in the titlebar know when to turn bright white (`.active`) or dim back into the background?
-
-Instead of sprinkling `undoBtn.classList.add()` / `remove()` across every single click handler, we leverage browser-native **`MutationObserver`**. It watches the `#entry` container and automatically toggles the visual state whenever the text changes:
+Undo pops a snapshot and writes it back with `saveToUndo = false`, so reverting never records itself:
 
 ```javascript
-const entryWatcher = new MutationObserver(() => {
-  if (undoStack.length > 0) {
-    undoBtn.classList.toggle("active", true);
-  } else {
-    undoBtn.classList.toggle("active", false);
-  }
-});
-
-// Observe child changes and text alterations
-entryWatcher.observe(entryDisplay, {
-  childList: true,
-  characterData: true,
-  subtree: true,
-});
-```
-
-When the user clicks the Undo button, we pop the previous state and revert the display:
-
-```javascript
-undoBtn.addEventListener("click", () => {
+undoBtn.on("click", function () {
   if (undoStack.length > 0) {
     const prevExpr = undoStack.pop();
     updateDisplay(prevExpr, false);
@@ -154,9 +145,55 @@ undoBtn.addEventListener("click", () => {
 
 ---
 
-### Step 6: Safe Evaluation Engine
+### Step 5: Reactive Undo Button
 
-Human calculator notation is fundamentally different from programming language syntax. Before calculating, the engine sanitizes and transforms mathematical symbols into valid JavaScript arithmetic:
+`MutationObserver` is a browser API, so it stays native. Two jQuery touches: the observer watches `entryDisplay[0]` (the raw node), and the callback collapses the old if/else into one `.toggleClass()` call with a boolean:
+
+```javascript
+const entryWatcher = new MutationObserver(() => {
+  const toggleOn = undoStack.length > 0;
+  undoBtn.toggleClass("active", toggleOn);
+});
+
+entryWatcher.observe(entryDisplay[0], {
+  childList: true,
+  characterData: true,
+  subtree: true,
+});
+```
+
+Whenever `.text()` mutates `#entry`, the observer fires and the Undo button brightens or dims based on the stack depth.
+
+---
+
+### Step 6: History Rendering and Auto-Scroll
+
+The vanilla `createEl` helper built nodes attribute by attribute. jQuery's `$("<div>", { ... })` constructor does the same in one call, and `.empty()` replaces `replaceChildren()`:
+
+```javascript
+function updateHistory(expr) {
+  historyDisplay.empty();
+  historyStack.push(expr);
+
+  historyStack.forEach((h) => {
+    const historyItem = $("<div>", {
+      class: "history-item",
+      text: h,
+    });
+    historyDisplay.append(historyItem);
+  });
+
+  historyDisplay.scrollTop(historyDisplay.prop("scrollHeight"));
+}
+```
+
+`text: h` sets text content, not HTML, so history entries stay inert strings. For scrolling, `.prop("scrollHeight")` reads the DOM property (jQuery has no `.scrollHeight()` shortcut), and `.scrollTop(value)` jumps the panel to its newest entry.
+
+---
+
+### Step 7: Shared Evaluation Engine
+
+`evaluate()` moved out of the app file into `script-util.js` during the migration, unchanged. It translates calculator notation into JavaScript arithmetic:
 
 | Display Glyph | Transformation Target | Example                   |
 | :------------ | :-------------------- | :------------------------ |
@@ -169,73 +206,38 @@ Human calculator notation is fundamentally different from programming language s
 | `π`           | `Math.PI`             | `2π` → `2*Math.PI`        |
 | `√(...)`      | `Math.sqrt(...)`      | `√(16)` → `Math.sqrt(16)` |
 
+Before anything executes, a whitelist rejects every character and identifier the parser cannot produce:
+
 ```javascript
-function evaluate(expr) {
-  let parsed = expr
-    .replace(/×/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/−/g, "-")
-    .replace(/%/g, "/100")
-    .replace(/mod/g, "%")
-    .replace(/²/g, "**2")
-    .replace(/(\d|\))π/g, "$1*Math.PI")
-    .replace(/π/g, "Math.PI")
-    .replace(/(\d)\(/g, "$1*(")
-    .replace(/√\(([^)]+)\)/g, "Math.sqrt($1)")
-    .replace(/√(\d+(\.\d+)?)/g, "Math.sqrt($1)");
-
-  // Strict whitelist check prevents arbitrary script execution
-  if (!/^(?:[0-9+\-*/%().\s]|Math\.PI|Math\.sqrt)+$/.test(parsed)) {
-    throw new Error("Invalid characters in expression");
-  }
-
-  const result = new Function(`return (${parsed})`)();
-  if (!Number.isFinite(result)) {
-    throw new Error("Math Error");
-  }
-
-  // Eliminate floating point issues (e.g. 0.1 + 0.2 = 0.30000000000000004)
-  return Number(result.toPrecision(12)).toString();
+// Whitelist: digits and operators, plus only the Math tokens generated above
+if (!/^(?:[0-9+\-*/%().\s]|Math\.PI|Math\.sqrt)+$/.test(parsed)) {
+  throw new Error("Invalid characters in expression");
 }
+
+const result = new Function(`return (${parsed})`)();
+if (!Number.isFinite(result)) {
+  throw new Error("Math Error");
+}
+
+// Round floating-point inaccuracies (e.g., 0.1 + 0.2)
+return Number(result.toPrecision(12)).toString();
 ```
 
-> [!TIP]
-> Using `new Function('return (' + parsed + ')')()` scoped after a strict regex whitelist prevents malicious arbitrary code injection while supporting operator precedence and parenthesis nesting natively.
+The `%` in the character class is required: `mod` parses to JavaScript's `%` operator, so a whitelist without it rejects every modulo expression.
 
 ---
 
-### Step 7: Dynamic DOM Node Creation and Auto-Scroll
+## Vanilla → jQuery Cheat Sheet
 
-When `=` is pressed, the calculation result should be saved in the scrollable `#history` log.
-
-Instead of writing `innerHTML += '...'` (which forces the browser to discard and re-parse the entire existing DOM subtree), we use a helper `createEl` function to build dedicated DOM nodes and batch-insert them:
-
-```javascript
-function createEl(tag, attrs = {}, text = "") {
-  const el = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    el.setAttribute(key, value);
-  }
-  if (text) {
-    el.textContent = text;
-  }
-  return el;
-}
-
-function updateHistory(expr) {
-  historyDisplay.replaceChildren();
-  historyStack.push(expr);
-
-  // Render fresh items as real DOM nodes
-  historyStack.forEach((h) => {
-    const historyItem = createEl("div", { class: "history-item" }, h);
-    historyDisplay.append(historyItem);
-  });
-
-  // Automatically scroll down to the newest result
-  historyDisplay.scrollTo({
-    top: historyDisplay.scrollHeight,
-    behavior: "instant",
-  });
-}
-```
+| Task             | Vanilla (old `script.js`)                                       | jQuery (`script-jquery.js`)                       |
+| :--------------- | :-------------------------------------------------------------- | :------------------------------------------------ |
+| Select by id     | `document.getElementById("entry")`                              | `$("#entry")`                                     |
+| Select by class  | `document.querySelector(".keypad")`                             | `$(".keypad")`                                    |
+| Delegated click  | `addEventListener("click", ...)` + `e.target.closest("button")` | `.on("click", "button", function () { this.id })` |
+| Set display text | `el.textContent = value`                                        | `$el.text(value)`                                 |
+| Clear children   | `el.replaceChildren()`                                          | `$el.empty()`                                     |
+| Build a node     | `createEl("div", { class }, text)` helper                       | `$("<div>", { class, text })`                     |
+| Append           | `el.append(node)`                                               | `$el.append($node)`                               |
+| Scroll to bottom | `el.scrollTo({ top: el.scrollHeight })`                         | `$el.scrollTop($el.prop("scrollHeight"))`         |
+| Toggle class     | `classList.toggle("active", bool)`                              | `$el.toggleClass("active", bool)`                 |
+| Raw node access  | already a node                                                  | `$el[0]`                                          |
