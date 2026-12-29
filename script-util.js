@@ -31,3 +31,79 @@ function evaluate(expr) {
   // Round floating-point inaccuracies (e.g., 0.1 + 0.2)
   return Number(result.toPrecision(12)).toString();
 }
+
+const tokenMap = {
+  zero: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  decimal: ".",
+  plus: "+",
+  subtract: "−",
+  times: "×",
+  divide: "÷",
+  mod: "mod",
+  percent: "%",
+  "left-parent": "(",
+  "right-parent": ")",
+  pi: "π",
+  root: "√(",
+  square: "²",
+};
+
+const keyToIdMap = {
+  0: "zero",
+  1: "one",
+  2: "two",
+  3: "three",
+  4: "four",
+  5: "five",
+  6: "six",
+  7: "seven",
+  8: "eight",
+  9: "nine",
+  ".": "decimal",
+  "+": "plus",
+  "-": "subtract",
+  "*": "times",
+  "/": "divide",
+  "%": "percent",
+  "(": "left-parent",
+  ")": "right-parent",
+  Enter: "equal",
+  "=": "equal",
+  Escape: "clear",
+  p: "pi",
+  m: "mod",
+  r: "root",
+};
+
+function onKeypadPress(btnId) {
+  if (btnId === "clear") {
+    updateDisplay("");
+    return;
+  }
+  if (btnId === "equal") {
+    if (!currentExpression) return;
+    try {
+      const result = evaluate(currentExpression);
+      const expressionAndResult = `${currentExpression} = ${result}`;
+      updateHistory(expressionAndResult);
+      updateDisplay(result);
+    } catch (e) {
+      console.log(e);
+      entryDisplay.text("Malformed expression");
+    }
+    return;
+  }
+
+  if (tokenMap[btnId] !== undefined) {
+    updateDisplay(currentExpression + tokenMap[btnId]);
+  }
+}

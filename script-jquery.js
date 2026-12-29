@@ -39,63 +39,37 @@ function updateHistory(expr) {
 
   historyDisplay.scrollTop(historyDisplay.prop("scrollHeight"));
 }
-
-const tokenMap = {
-  zero: "0",
-  one: "1",
-  two: "2",
-  three: "3",
-  four: "4",
-  five: "5",
-  six: "6",
-  seven: "7",
-  eight: "8",
-  nine: "9",
-  decimal: ".",
-  plus: "+",
-  subtract: "−",
-  times: "×",
-  divide: "÷",
-  mod: "mod",
-  percent: "%",
-  "left-parent": "(",
-  "right-parent": ")",
-  pi: "π",
-  root: "√(",
-  square: "²",
-};
-
+function undo() {
+  if (undoStack.length > 0) {
+    const prevExpr = undoStack.pop();
+    updateDisplay(prevExpr, false);
+  }
+}
 keypad.on("click", "button", function () {
   const id = this.id;
   console.log(id);
 
-  if (id === "clear") {
-    updateDisplay("");
-    return;
-  }
-
-  if (id === "equal") {
-    if (!currentExpression) return;
-    try {
-      const result = evaluate(currentExpression);
-      const expressionAndResult = `${currentExpression} = ${result}`;
-      updateHistory(expressionAndResult);
-      updateDisplay(result);
-    } catch (e) {
-      console.log(e);
-      entryDisplay.text("Malformed expression");
-    }
-    return;
-  }
-
-  if (tokenMap[id] !== undefined) {
-    updateDisplay(currentExpression + tokenMap[id]);
-  }
+  onKeypadPress(id);
 });
 
 undoBtn.on("click", function () {
-  if (undoStack.length > 0) {
-    const prevExpr = undoStack.pop();
-    updateDisplay(prevExpr, false);
+  undo();
+});
+
+$(document).on("keydown", function (e) {
+  if (keyToIdMap[e.key]) {
+    console.log(keyToIdMap[e.key]);
+    e.preventDefault();
+    onKeypadPress(keyToIdMap[e.key]);
+  }
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    console.log("CTRL+Z");
+    undo();
+  }
+
+  if (e.key === "Backspace") {
+    console.log("backspace");
+    updateDisplay(currentExpression.slice(0, -1));
   }
 });
